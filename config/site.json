@@ -49,12 +49,6 @@
       ]
     },
     {
-      "id": "references",
-      "title": "References",
-      "type": "markdown",
-      "source": "content/references.md"
-    },
-    {
       "id": "about",
       "title": "About",
       "type": "markdown",
