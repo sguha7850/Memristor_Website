@@ -53,7 +53,8 @@ async function loop() {
     let req = null, out = null;
     try {
       req = pyodide.toPy({ shared: m.shared, empirical: m.empirical,
-                           ab_initio: m.ab_initio, variants: m.variants });
+                           ab_initio: m.ab_initio, variants: m.variants,
+                           stochastic: m.stochastic || null });
       out = runFn(req);
       const js = out.toJs({ dict_converter: Object.fromEntries });
       const results = {};

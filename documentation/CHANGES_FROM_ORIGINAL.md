@@ -33,3 +33,7 @@ Verified by `validation/test_model_equivalence.py`, which runs the original file
 - Linear current blend `(1-w)·I_sch + w·I_met` (decision B6).
 - Current floor `1e-11`, used for display only (decision B9).
 - `num_cycles = 40` and `pts_per_cycle = 1000`. This gives 999.975 points per cycle; it is kept for identical results.
+
+## Stochastic mode (v1.1.0)
+
+`simulate_stochastic` in `backend/memristor_model.py` implements the loop of `original_code/stochastic.py` (lines 88-116): the state is `w = w_det + w_stoch`, `w_det` is clipped to [0, 0.90], `w_stoch` accumulates `delta * N(0,1) * sqrt(dt)` with `delta = sigma/eta = 1`, and the total is kept in [0, 1] by adjusting `w_stoch`. Differences: `random.Random(seed).gauss` replaces `np.random.normal` (same distribution, different numbers; a seed makes runs repeatable), `math` replaces numpy, and the free-model parameters from the sliders are used. `validation/test_stochastic.py` runs the original script with the same random sequence and checks that the currents agree. `delta` and `w_det_max` are stored in `config/model_config.json` under `stochastic`.

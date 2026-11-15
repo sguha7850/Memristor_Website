@@ -3,7 +3,7 @@
 An interactive website for the energy-Landscape Derived Compact Model for 2D Memristor. It offers:
 - **a live simulator:** sliders change the semilog current–voltage hysteresis;
 - **equations and documentation** for the model;
-- **source code** in three languages: deterministic Python, stochastic Python (shown as documentation only) and Verilog-A with a TCAM circuit.
+- **source code** in three languages: deterministic Python, stochastic Python (also available as a switch on the Simulator page) and Verilog-A with a TCAM circuit.
 
 The simulation runs the **Python model inside the browser** using [Pyodide](https://pyodide.org). There is no server, so the site can be hosted free on **GitHub Pages**.
 

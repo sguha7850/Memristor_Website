@@ -44,4 +44,14 @@ def run(request: dict) -> dict:
         r = mm.simulate({**shared, **specific}, v)
         results[v] = {k: r[k] for k in
                       ("t", "V", "w", "I", "I_abs", "status", "warnings", "params", "dt")}
+    # optional stochastic run (switch on the website): first requested variant's parameters
+    st = request.get("stochastic")
+    if st:
+        first = variants[0]
+        r = mm.simulate_stochastic({**shared, **_coerce(request.get(first))}, first,
+                                   seed=int(st.get("seed", 0)),
+                                   delta=float(st.get("delta", mm.STOCHASTIC_DEFAULTS["delta"])),
+                                   w_det_max=float(st.get("w_det_max", mm.STOCHASTIC_DEFAULTS["w_det_max"])))
+        results["stochastic"] = {k: r[k] for k in
+                                 ("t", "V", "w", "I", "I_abs", "status", "warnings", "params", "dt")}
     return {"model_version": mm.MODEL_VERSION, "results": results}

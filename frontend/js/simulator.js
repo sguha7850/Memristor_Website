@@ -15,6 +15,8 @@ export async function buildSimulator(root, ctx) {
   const state = initialState(cfg);
   let worker = null, ready = false, reqId = 0, lastShown = 0, lastResult = null, info = {};
   let debounceTimer = null;
+  const stoch = { on: false, seed: newSeed() };
+  const stochCfg = cfg.stochastic || { delta: 1, w_det_max: 0.9, label: "Stochastic model" };
   const view = { cycles: "all", show: { empirical: true, ab_initio: true, experimental: site.plot.show_experimental_by_default !== false } };
 
   /* ---------- layout ---------- */
@@ -69,10 +71,14 @@ export async function buildSimulator(root, ctx) {
         <span class="swatch ${v.plot_style.dash === "dot" ? "dot" : ""}" style="background:${colorFor(v.id)};border-color:${colorFor(v.id)}"></span>${escapeHtml(v.short_label || shortLabel(v.label))}</label>`).join("")}
       <label><input type="checkbox" data-show="experimental" ${view.show.experimental ? "checked" : ""}>
         <span style="color:var(--curve-exp)">○</span>Experimental</label>
+      <label title="Adds the stochastic model (original_code/stochastic.py) on top of the deterministic curve">
+        <input type="checkbox" data-stoch><span class="swatch" style="background:var(--curve-ab);border-color:var(--curve-ab)"></span>${escapeHtml(stochCfg.label)}</label>
+      <button class="btn" data-newnoise hidden title="Draw a new random realisation of the noise">New noise</button>
       <label title="Display only: the simulation always runs all cycles">Show
         <select data-cycles style="font:inherit;font-size:12.5px;padding:1px 4px;border-radius:5px;border:1px solid var(--line);background:var(--surface);color:var(--ink)">
           <option value="all">all cycles</option><option value="last">last cycle</option></select></label>
     </div></div>
+    <div class="stoch-note" id="stoch-note" hidden></div>
     <div class="plot" id="iv-plot"><div class="loader">Preparing…</div></div>
     <div id="sim-alerts"></div>
     <div class="status" id="sim-status"><span><span class="dot busy"></span>Starting Python runtime…</span></div>`;
@@ -95,6 +101,15 @@ export async function buildSimulator(root, ctx) {
   ivCard.querySelectorAll("[data-show]").forEach((cb) => {
     cb.onchange = () => { view.show[cb.dataset.show] = cb.checked; draw(); };
   });
+  ivCard.querySelector("[data-stoch]").onchange = (e) => {
+    stoch.on = e.target.checked;
+    ivCard.querySelector("[data-newnoise]").hidden = !stoch.on;
+    const note = root.querySelector("#stoch-note");
+    note.hidden = !stoch.on;
+    note.innerHTML = `Stochastic model ON: Gaussian noise with &delta; = &sigma;/&eta; = ${fmtNum(stochCfg.delta)} is added to the state, with the deterministic part limited to w<sub>det</sub> &le; ${fmtNum(stochCfg.w_det_max)} (see Model &amp; Equations). The same random seed is kept while you move the sliders; <b>New noise</b> draws a new realisation.`;
+    if (stoch.on && !(lastResult && lastResult.results.stochastic)) schedule(0); else draw();
+  };
+  ivCard.querySelector("[data-newnoise]").onclick = () => { stoch.seed = newSeed(); schedule(0); };
   ivCard.querySelector("[data-cycles]").onchange = (e) => { view.cycles = e.target.value; draw(); };
   wCard.querySelector("#dl-csv").onclick = downloadCsv;
   wCard.querySelector("#dl-params").onclick = downloadParams;
@@ -164,7 +179,8 @@ export async function buildSimulator(root, ctx) {
       else sharedVals[p.name] = state[key(p.name, null)];
     }
     return { shared: sharedVals, empirical: perVariant.empirical, ab_initio: perVariant.ab_initio,
-             variants: variants.map((v) => v.id) };
+             variants: variants.map((v) => v.id),
+             stochastic: stoch.on ? { seed: stoch.seed, delta: stochCfg.delta, w_det_max: stochCfg.w_det_max } : null };
   }
 
   /* ---------- drawing ---------- */
@@ -175,6 +191,16 @@ export async function buildSimulator(root, ctx) {
     const traces = [];
     const alerts = [];
     const res = lastResult && lastResult.results;
+    const sres = stoch.on && res && res.stochastic;
+    if (sres) {
+      if (sres.status !== "ok") alerts.push(`<div class="alert warn"><b>${escapeHtml(stochCfg.label)}:</b> not plotted. ${sres.warnings.map(escapeHtml).join(" ")}</div>`);
+      else {
+        const [V, I] = sliceCycles(sres.V, sres.I_abs, sres.params);
+        traces.push({ type: "scattergl", mode: "lines", name: stochCfg.label, x: V, y: I, opacity: 0.8,
+          line: { color: c("--curve-ab"), width: 1.5 },
+          hovertemplate: "V = %{x:.4g}<br>|I| = %{y:.4g}<extra>Stochastic</extra>" });
+      }
+    }
     if (res) {
       for (const v of variants) {
         const r = res[v.id];
@@ -201,6 +227,7 @@ export async function buildSimulator(root, ctx) {
     }
     const floor = cfg.parameters.fixed.find((p) => p.name === "current_floor");
     const layout = baseLayout(c, site.plot.x_label, site.plot.y_label, "log");
+    layout.showlegend = !!(sres && sres.status === "ok");
     layout.annotations = floor ? [{
       xref: "paper", yref: "paper", x: 1, y: -0.2, xanchor: "right", showarrow: false,
       text: `|I| floored at ${fmtNum(floor.default)} for display (as in the original code)`,
@@ -241,7 +268,14 @@ export async function buildSimulator(root, ctx) {
           line: { color: colorFor(v.id, c), width: 1.8, dash: v.plot_style.dash === "dot" ? "dot" : "solid" },
           hovertemplate: "V = %{x:.4g}<br>w = %{y:.4f}<extra></extra>" });
       }
+      if (sres && sres.status === "ok") {
+        const [Vs, ws] = sliceCycles(sres.V, sres.w, sres.params);
+        wv.unshift({ type: "scattergl", mode: "lines", name: stochCfg.label, x: Vs, y: ws, opacity: 0.8,
+          line: { color: c("--curve-ab"), width: 1.2 },
+          hovertemplate: "V = %{x:.4g}<br>w = %{y:.4f}<extra>Stochastic</extra>" });
+      }
       const lv = baseLayout(c, site.plot.x_label, site.plot.state_y_label, "linear");
+      lv.showlegend = !!(sres && sres.status === "ok");
       lv.yaxis.range = [-0.05, 1.05];
       lv.margin.b = 48;
       if (wvDiv.querySelector(".loader")) wvDiv.innerHTML = "";
@@ -287,11 +321,14 @@ export async function buildSimulator(root, ctx) {
     const res = lastResult.results;
     const ids = variants.map((v) => v.id).filter((id) => res[id]);
     const n = res[ids[0]].t.length;
-    const cols = ["t", "V", ...ids.flatMap((id) => [`w_${id}`, `I_${id}`, `I_abs_${id}`])];
+    const withS = stoch.on && res.stochastic && res.stochastic.status === "ok";
+    const cols = ["t", "V", ...ids.flatMap((id) => [`w_${id}`, `I_${id}`, `I_abs_${id}`]),
+                  ...(withS ? ["w_stochastic", "I_stochastic", "I_abs_stochastic"] : [])];
     const lines = [`# Memristor model simulation, model v${lastResult.modelVersion}. Parameters: see the JSON download.`, cols.join(",")];
     for (let i = 0; i < n; i++) {
       const row = [res[ids[0]].t[i], res[ids[0]].V[i]];
       for (const id of ids) row.push(res[id].w[i], res[id].I[i], res[id].I_abs[i]);
+      if (withS) row.push(res.stochastic.w[i], res.stochastic.I[i], res.stochastic.I_abs[i]);
       lines.push(row.map((x) => x.toPrecision(10)).join(","));
     }
     save(new Blob([lines.join("\n")], { type: "text/csv" }), "memristor_simulation.csv");
@@ -380,6 +417,7 @@ function initialState(cfg) {
   }
   return s;
 }
+function newSeed() { return Math.floor(Math.random() * 2 ** 31); }
 const key = (name, variant) => (variant ? `${name}__${variant}` : name);
 function el(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
 function button(text, cls) { const b = el("button", cls); b.textContent = text; return b; }

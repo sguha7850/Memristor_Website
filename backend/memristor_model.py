@@ -27,8 +27,9 @@ The module has NO third-party dependencies, so it runs unchanged in CPython
 from __future__ import annotations
 
 import math
+import random
 
-MODEL_VERSION = "1.0.0"
+MODEL_VERSION = "1.1.0"
 
 # ---------------------------------------------------------------------------
 # Original values, transcribed from Luisier_IOP_deterministic.py (alpha copy).
@@ -113,6 +114,13 @@ def _clip01(x: float) -> float:
     if x != x:  # NaN
         return x
     return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
+
+
+def _clip(x: float, lo: float, hi: float) -> float:
+    """np.clip(x, lo, hi) for scalars (NaN propagates)."""
+    if x != x:
+        return x
+    return lo if x < lo else (hi if x > hi else x)
 
 
 def time_grid(freq: float, num_cycles: int, pts_per_cycle: int):
@@ -214,6 +222,74 @@ def simulate_both(shared: dict | None = None,
         "empirical": simulate({**shared, **(empirical or {})}, "empirical"),
         "ab_initio": simulate({**shared, **(ab_initio or {})}, "ab_initio"),
     }
+
+
+# ---------------------------------------------------------------------------
+# Stochastic variant (documented source: original_code/stochastic.py, loop at
+# lines 88-116).  Optional on the website (switch); the deterministic functions
+# above are untouched.
+#   w = w_det + w_stoch
+#   w_det   : deterministic kinetics, accumulated and clipped to [0, w_det_max]
+#   w_stoch : accumulates delta * N(0,1) * sqrt(dt)    (delta = sigma/eta)
+#   the total w is kept inside [0, 1] by adjusting w_stoch.
+# The kinetics rate is evaluated with the TOTAL state w, exactly as in the source.
+# Differences from the source: math/random instead of numpy (so the random
+# numbers differ from np.random.normal, the statistics are the same), and an
+# explicit seed so that a run can be repeated.
+# ---------------------------------------------------------------------------
+STOCHASTIC_DEFAULTS = {"delta": 1.0,        # sigma / eta = 1 / 1   (source lines 59-60)
+                       "w_det_max": 0.90}   # np.clip(..., 0, 0.90)  (source line 96)
+
+
+def simulate_stochastic(params: dict | None = None, variant: str = "empirical",
+                        seed: int | None = None, delta: float = STOCHASTIC_DEFAULTS["delta"],
+                        w_det_max: float = STOCHASTIC_DEFAULTS["w_det_max"]) -> dict:
+    """Stochastic run over the same voltage sweep. Returns the same fields as simulate()."""
+    p = default_params(variant)
+    if params:
+        unknown = set(params) - set(p)
+        if unknown:
+            raise KeyError(f"unknown parameter(s): {sorted(unknown)}")
+        p.update(params)
+
+    t, dt = time_grid(p["freq"], p["num_cycles"], p["pts_per_cycle"])
+    two_pi_f = 2 * math.pi * p["freq"]
+    sqrt_dt = math.sqrt(dt)
+    rng = random.Random(seed)
+
+    V_out, w_out, I_out, Iabs_out = [], [], [], []
+    w = p["w_init"]
+    w_det = p["w_init"]
+    w_stoch = 0.0
+    for ti in t:
+        v = p["V_max"] * math.sin(two_pi_f * ti)
+        dw_det = dw_dt(v, w, p) * dt
+        dw_stoch = delta * rng.gauss(0.0, 1.0) * sqrt_dt
+        w_det = _clip(w_det + dw_det, 0.0, w_det_max)
+        w_stoch += dw_stoch
+        w_total = w_det + w_stoch
+        if w_total > 1.0:
+            w_total = 1.0
+            w_stoch = 1.0 - w_det
+        elif w_total < 0.0:
+            w_total = 0.0
+            w_stoch = 0.0 - w_det
+        w = w_total
+        I_tot, I_abs = current(v, w, p)
+        V_out.append(v)
+        w_out.append(w)
+        I_out.append(I_tot)
+        Iabs_out.append(I_abs)
+
+    warnings = []
+    n_bad = sum(1 for x in Iabs_out if not math.isfinite(x))
+    if n_bad:
+        warnings.append(f"{n_bad} of {len(t)} points are non-finite. Parameters are outside "
+                        "the numerically valid range of the model.")
+    return {"model_version": MODEL_VERSION, "variant": variant, "params": p, "dt": dt,
+            "t": t, "V": V_out, "w": w_out, "I": I_out, "I_abs": Iabs_out,
+            "seed": seed, "delta": delta, "w_det_max": w_det_max,
+            "status": "ok" if not warnings else "invalid", "warnings": warnings}
 
 
 if __name__ == "__main__":

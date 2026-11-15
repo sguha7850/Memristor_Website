@@ -75,7 +75,9 @@ w = w_\mathrm{det} + w_\mathrm{stoch}, \qquad
 w_\mathrm{stoch} \leftarrow w_\mathrm{stoch} + \delta\,\xi\,\sqrt{\Delta t}, \quad \xi \sim \mathcal{N}(0, 1)
 $$
 
-The stochastic model is shown here as documentation; the simulator runs the deterministic model.
+The deterministic part is accumulated separately and limited to $0 \le w_\mathrm{det} \le 0.9$, while $w_\mathrm{stoch}$ is unrestricted. After every step $w_\mathrm{stoch}$ is adjusted so that the total $w$ stays within $[0, 1]$. The kinetics rate is evaluated with the total $w$.
+
+On the **Simulator** page, the *Stochastic model* switch runs this model with the current slider values and draws it behind the deterministic curve in the current–voltage and state-variable-vs-voltage plots. The random numbers come from a seeded Gaussian generator in the browser (the original code uses `numpy.random.normal`), so individual curves differ from the original's but have the same statistics. The *New noise* button draws a new random realisation.
 
 ## Parameters
 
