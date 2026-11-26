@@ -1,6 +1,6 @@
-# Energy-Landscape Derived Compact Model for 2D Memristor: Interactive Website
+# Energy-Landscape Based Compact Model for 2D Memristor: Interactive Website
 
-An interactive website for the energy-Landscape Derived Compact Model for 2D Memristor. It offers:
+An interactive website for the Energy-Landscape Based Compact Model for 2D Memristor. It offers:
 - **a live simulator:** sliders change the semilog current–voltage hysteresis;
 - **equations and documentation** for the model;
 - **source code** in three languages: deterministic Python, stochastic Python (also available as a switch on the Simulator page) and Verilog-A with a TCAM circuit, all in the two-state kinetics version.

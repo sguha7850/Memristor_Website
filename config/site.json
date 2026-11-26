@@ -1,25 +1,12 @@
 {
   "_readme": "Site-level settings. Edit titles, navigation and text freely. Each page is either the interactive simulator or a Markdown file from content/. Add a page by adding an entry here and creating its .md file. See documentation/EDITING_GUIDE.md. A markdown page may have an 'aside' list of source files shown in a right-hand column (stacked below the text on narrow screens).",
-  "title": "Energy-Landscape Derived Compact Model for 2D Memristor",
+  "title": "Energy-Landscape Based Compact Model for 2D Memristor",
   "subtitle": "Interactive two-state kinetics simulation of resistive switching",
   "author": "",
   "affiliation": "",
   "contact": "",
   "footer": "Simulations run in your browser with the two-state Python model (via Pyodide). No data leaves your computer.",
   "pages": [
-    {
-      "id": "simulator",
-      "title": "Simulator",
-      "type": "simulator",
-      "intro": "content/simulator_intro.md"
-    },
-    {
-      "id": "custom",
-      "title": "Simulate Your Device",
-      "type": "custom",
-      "intro": "content/custom_intro.md",
-      "template": "backend/templates/user_model_template.py"
-    },
     {
       "id": "model",
       "title": "Model & Equations",
@@ -37,11 +24,6 @@
           "title": "Stochastic model (Python)"
         },
         {
-          "src": "twostate_code/temperature_D4_abinitio_twostate.py",
-          "lang": "python",
-          "title": "Temperature dependence (Python)"
-        },
-        {
           "src": "twostate_code/A_Mem_Code_Alpha_twostate.va",
           "lang": "verilog",
           "title": "Verilog-A model"
@@ -54,10 +36,17 @@
       ]
     },
     {
-      "id": "about",
-      "title": "About",
-      "type": "markdown",
-      "source": "content/about.md"
+      "id": "simulator",
+      "title": "Simulator",
+      "type": "simulator",
+      "intro": "content/simulator_intro.md"
+    },
+    {
+      "id": "custom",
+      "title": "Simulate Your Device",
+      "type": "custom",
+      "intro": "content/custom_intro.md",
+      "template": "backend/templates/user_model_template.py"
     }
   ],
   "plot": {

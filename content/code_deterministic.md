@@ -67,7 +67,7 @@ Here $n = n_\mathrm{set}$ for $V \ge 0$ and $n = n_\mathrm{reset}$ for $V<0$. A 
 - **Legend never shown:** `plt.show()` is called before `plt.savefig()` (lines 264–265). With an interactive backend the saved PNG can be empty. `plt.legend()` is never called, so the curve labels are not displayed.
 - **Points per cycle:** the comment on line 40 says "exactly 1000 pts per cycle". Because `np.linspace` includes the end point, the grid actually has 999.975 points per period. The effect is negligible, and it is kept unchanged on the website.
 - **Spelling in plot labels:** "Emperical" (line 245). "Ab inito" was corrected to "Ab initio".
-- **Parameters:** the defaults are the D4 values of Supplementary Table S2 (the earlier version of this page used $k_\mathrm{attempt}=6\times10^{12}$ Hz and $p_\mathrm{set}=p_\mathrm{reset}=1$ from the previous model). With the Table S2 values the SET/RESET voltages are about +2.95 V / −3.61 V (free model) and +3.03 V / −3.61 V (ab initio model), taking SET as the maximum slope of $\log|I|$ above 1 V and RESET as the maximum $|I|$ on the negative branch (last cycle, the same definitions as in the temperature section of the Model page).
+- **Parameters:** the defaults are the D4 values of Supplementary Table S2 (the earlier version of this page used $k_\mathrm{attempt}=6\times10^{12}$ Hz and $p_\mathrm{set}=p_\mathrm{reset}=1$ from the previous model). With the Table S2 values the SET/RESET voltages are about +2.95 V / −3.61 V (free model) and +3.03 V / −3.61 V (ab initio model), taking SET as the maximum slope of $\log|I|$ above 1 V and RESET as the maximum $|I|$ on the negative branch (last cycle).
 
 ## Original source code
 

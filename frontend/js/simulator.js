@@ -87,10 +87,7 @@ export async function buildSimulator(root, ctx) {
   const wCard = el("div", "card plot-card");
   wCard.innerHTML = `<div class="plot-toolbar"><h2>State variable</h2>
     <div class="toggles" style="font-size:12.5px;color:var(--ink-3)">w = 0: OFF (HRS) · w = 1: ON (LRS)</div></div>
-    <div class="plot-pair">
-      <div><div class="plot-sub">vs time</div><div class="plot small" id="w-plot"></div></div>
-      <div><div class="plot-sub">vs voltage</div><div class="plot small" id="wv-plot"></div></div>
-    </div>
+    <div><div class="plot-sub">vs voltage</div><div class="plot small" id="wv-plot"></div></div>
     <table class="summary-table" id="sim-summary"></table>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="btn" id="dl-csv" disabled>Download data (CSV)</button>
@@ -240,25 +237,9 @@ export async function buildSimulator(root, ctx) {
     }
     root.querySelector("#sim-alerts").innerHTML = alerts.join("");
 
-    // state plot
-    const wDiv = root.querySelector("#w-plot");
+    // state variable vs voltage (follows the "all cycles / last cycle" choice)
+    const wvDiv = root.querySelector("#wv-plot");
     if (res) {
-      const wt = [];
-      for (const v of variants) {
-        const r = res[v.id];
-        if (!r || r.status !== "ok" || !view.show[v.id]) continue;
-        wt.push({ type: "scattergl", mode: "lines", name: v.label, x: r.t, y: r.w,
-          line: { color: colorFor(v.id, c), width: 1.8, dash: v.plot_style.dash === "dot" ? "dot" : "solid" },
-          hovertemplate: "t = %{x:.4g}<br>w = %{y:.4f}<extra></extra>" });
-      }
-      const lw = baseLayout(c, site.plot.time_label, site.plot.state_y_label, "linear");
-      lw.yaxis.range = [-0.05, 1.05];
-      lw.margin.b = 48;
-      if (wDiv.querySelector(".loader")) wDiv.innerHTML = "";
-      window.Plotly.react(wDiv, wt, lw, plotConfig("memristor_state_vs_time"));
-
-      // state variable vs voltage (follows the "all cycles / last cycle" choice)
-      const wvDiv = root.querySelector("#wv-plot");
       const wv = [];
       for (const v of variants) {
         const r = res[v.id];
@@ -282,9 +263,8 @@ export async function buildSimulator(root, ctx) {
       window.Plotly.react(wvDiv, wv, lv, plotConfig("memristor_state_vs_voltage"));
       summary(res);
       root.querySelector("#dl-csv").disabled = false;
-    } else if (!wDiv.innerHTML) {
-      wDiv.innerHTML = `<div class="loader">Waiting for the first simulation…</div>`;
-      root.querySelector("#wv-plot").innerHTML = `<div class="loader">Waiting for the first simulation…</div>`;
+    } else if (!wvDiv.innerHTML) {
+      wvDiv.innerHTML = `<div class="loader">Waiting for the first simulation…</div>`;
     }
   }
 

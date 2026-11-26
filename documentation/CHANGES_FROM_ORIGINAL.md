@@ -1,5 +1,12 @@
 # Differences between the reference code and the website implementation
 
+## Website layout changes (26 Nov 2026)
+
+- Site title changed to the manuscript title, "Energy-Landscape Based Compact Model for 2D Memristor" (`config/site.json`, `index.html`, `README.md`).
+- Page order: Model & Equations (now the landing page), Simulator, Simulate Your Device. The About page was removed from the navigation (`content/about.md` is kept in the repository but no longer linked).
+- Model & Equations page ends after the stochastic-model section; the parameter table, parameter-sensitivity table, D1–D4 figure and temperature section were removed from `content/model.md`. The temperature script is no longer shown in the page's code column (the file `twostate_code/temperature_D4_abinitio_twostate.py` is kept).
+- Simulator: the state-variable-vs-time plot was removed; the state-variable-vs-voltage plot is kept (`frontend/js/simulator.js`). The simulation itself is unchanged.
+
 ## Version 2.1.0: D4 parameters of Supplementary Table S2 (26 Nov 2026, current)
 
 The Python reference script, the website simulator and the configuration now use the D4 Gra/h-BN/Gra parameters of Supplementary Table S2, the same values as the Verilog-A file and the temperature script.
