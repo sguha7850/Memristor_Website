@@ -38,8 +38,7 @@ class MoTe2:
         self.w = 0.0
         self.w_det = 0.0
         self.w_stoch = 0.0
-        self.eta = 1.0
-        self.sigma = 1
+        self.delta = 1.0
 
     @staticmethod
     def step(w, kf, kr, dt):
@@ -57,7 +56,7 @@ for v in V_signal:
     kf, kr = memristor.rates(v)
     dw_det = memristor.step(memristor.w_det, kf, kr, dt) - memristor.w_det
 
-    dw_stoch = (memristor.sigma / memristor.eta) * np.random.normal(0, 1) * np.sqrt(dt)
+    dw_stoch = memristor.delta * np.random.normal(0, 1) * np.sqrt(dt)
 
     memristor.w_det = np.clip(memristor.w_det + dw_det, 0, 0.90)
     memristor.w_stoch += dw_stoch

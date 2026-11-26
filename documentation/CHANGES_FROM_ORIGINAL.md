@@ -2,6 +2,8 @@
 
 ## Website layout changes (26 Nov 2026)
 
+- `twostate_code/stochastic_final_twostate.py`: `sigma` and `eta` replaced by a single noise amplitude `delta = 1.0` (`dw_stoch = delta * N(0,1) * sqrt(dt)`); results are unchanged. `validation/test_stochastic.py` and the Simulator note updated accordingly.
+
 - Site title changed to the manuscript title, "Energy-Landscape Based Compact Model for 2D Memristor" (`config/site.json`, `index.html`, `README.md`).
 - Page order: Model & Equations (now the landing page), Simulator, Simulate Your Device. The About page was removed from the navigation (`content/about.md` is kept in the repository but no longer linked).
 - Model & Equations page ends after the stochastic-model section; the parameter table, parameter-sensitivity table, D1–D4 figure and temperature section were removed from `content/model.md`. The temperature script is no longer shown in the page's code column (the file `twostate_code/temperature_D4_abinitio_twostate.py` is kept).
@@ -93,7 +95,7 @@ Verified by `validation/test_model_equivalence.py`, which runs the original file
 
 ## Stochastic mode (v1.1.0)
 
-`simulate_stochastic` in `backend/memristor_model.py` implements the loop of `twostate_code/stochastic_final_twostate.py` (lines 56-85): the state is `w = w_det + w_stoch`, `w_det` is clipped to [0, 0.90], `w_stoch` accumulates `delta * N(0,1) * sqrt(dt)` with `delta = sigma/eta = 1`, and the total is kept in [0, 1] by adjusting `w_stoch`. Differences: `random.Random(seed).gauss` replaces `np.random.normal` (same distribution, different numbers; a seed makes runs repeatable), `math` replaces numpy, and the free-model parameters from the sliders are used. `validation/test_stochastic.py` runs the original script with the same random sequence and checks that the currents agree. `delta` and `w_det_max` are stored in `config/model_config.json` under `stochastic`.
+`simulate_stochastic` in `backend/memristor_model.py` implements the loop of `twostate_code/stochastic_final_twostate.py` (lines 55-84): the state is `w = w_det + w_stoch`, `w_det` is clipped to [0, 0.90], `w_stoch` accumulates `delta * N(0,1) * sqrt(dt)` with `delta = 1`, and the total is kept in [0, 1] by adjusting `w_stoch`. Differences: `random.Random(seed).gauss` replaces `np.random.normal` (same distribution, different numbers; a seed makes runs repeatable), `math` replaces numpy, and the free-model parameters from the sliders are used. `validation/test_stochastic.py` runs the original script with the same random sequence and checks that the currents agree. `delta` and `w_det_max` are stored in `config/model_config.json` under `stochastic`.
 
 ## Verilog-A, TCAM and temperature update (26 Nov 2026)
 

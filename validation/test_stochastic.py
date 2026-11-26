@@ -37,7 +37,7 @@ def run_original(seed, cycles=3, pts=400, sigma=1.0):
     code = code.replace("from matplotlib.ticker import LogLocator, AutoMinorLocator", "")
     code = code.replace("num_cycles = 20", f"num_cycles = {cycles}")
     code = code.replace("pts_per_cycle = 1000", f"pts_per_cycle = {pts}")
-    code = code.replace("self.sigma = 1", f"self.sigma = {sigma}")
+    code = code.replace("self.delta = 1.0", f"self.delta = {sigma}")
     rng = random.Random(seed)
     g = {"__name__": "orig"}
     real = np.random.normal

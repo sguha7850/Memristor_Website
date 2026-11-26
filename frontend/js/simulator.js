@@ -103,7 +103,7 @@ export async function buildSimulator(root, ctx) {
     ivCard.querySelector("[data-newnoise]").hidden = !stoch.on;
     const note = root.querySelector("#stoch-note");
     note.hidden = !stoch.on;
-    note.innerHTML = `Stochastic model ON: Gaussian noise with &delta; = &sigma;/&eta; = ${fmtNum(stochCfg.delta)} is added to the state, with the deterministic part limited to w<sub>det</sub> &le; ${fmtNum(stochCfg.w_det_max)} (see Model &amp; Equations). The same random seed is kept while you move the sliders; <b>New noise</b> draws a new realisation.`;
+    note.innerHTML = `Stochastic model ON: Gaussian noise with &delta; = ${fmtNum(stochCfg.delta)} is added to the state, with the deterministic part limited to w<sub>det</sub> &le; ${fmtNum(stochCfg.w_det_max)} (see Model &amp; Equations). The same random seed is kept while you move the sliders; <b>New noise</b> draws a new realisation.`;
     if (stoch.on && !(lastResult && lastResult.results.stochastic)) schedule(0); else draw();
   };
   ivCard.querySelector("[data-newnoise]").onclick = () => { stoch.seed = newSeed(); schedule(0); };

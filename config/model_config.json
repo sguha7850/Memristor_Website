@@ -335,7 +335,7 @@
   "references": [],
   "experimental_data": "backend/data/experimental_iv.json",
   "stochastic": {
-    "_note": "Used by the 'Stochastic model' switch on the Simulator page. Values are those of twostate_code/stochastic_final_twostate.py (sigma = 1, eta = 1, np.clip(w_det, 0, 0.90)); the kinetics step uses w_det.",
+    "_note": "Used by the 'Stochastic model' switch on the Simulator page. Values are those of twostate_code/stochastic_final_twostate.py (delta = 1, np.clip(w_det, 0, 0.90)); the kinetics step uses w_det.",
     "label": "Stochastic model",
     "delta": 1.0,
     "w_det_max": 0.9

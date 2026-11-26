@@ -232,12 +232,12 @@ def simulate_both(shared: dict | None = None,
 
 # ---------------------------------------------------------------------------
 # Stochastic variant (documented source:
-# twostate_code/stochastic_final_twostate.py, loop at lines 56-85).
+# twostate_code/stochastic_final_twostate.py, loop at lines 55-84).
 # Optional on the website (switch); the deterministic functions above are
 # untouched.
 #   w = w_det + w_stoch
 #   w_det   : two-state Euler kinetics evaluated with w_det itself, clipped to [0, w_det_max]
-#   w_stoch : accumulates delta * N(0,1) * sqrt(dt)    (delta = sigma/eta)
+#   w_stoch : accumulates delta * N(0,1) * sqrt(dt)
 #   the total w is kept inside [0, 1] by adjusting w_stoch.
 # Differences from the source: math/random instead of numpy (so the random
 # numbers differ from np.random.normal, the statistics are the same), an
@@ -245,8 +245,8 @@ def simulate_both(shared: dict | None = None,
 # and p_reset (the stochastic source has none, i.e. p_set = p_reset = 1; the defaults here are the Table S2 values 9 and 0.8)
 # are applied to w_det as in the deterministic model.
 # ---------------------------------------------------------------------------
-STOCHASTIC_DEFAULTS = {"delta": 1.0,        # sigma / eta = 1 / 1   (source lines 41-42)
-                       "w_det_max": 0.90}   # np.clip(..., 0, 0.90)  (source line 62)
+STOCHASTIC_DEFAULTS = {"delta": 1.0,        # self.delta = 1.0   (source line 41)
+                       "w_det_max": 0.90}   # np.clip(..., 0, 0.90)  (source line 61)
 
 
 def simulate_stochastic(params: dict | None = None, variant: str = "empirical",
