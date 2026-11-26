@@ -3,7 +3,9 @@
 An interactive website for the energy-Landscape Derived Compact Model for 2D Memristor. It offers:
 - **a live simulator:** sliders change the semilog current–voltage hysteresis;
 - **equations and documentation** for the model;
-- **source code** in three languages: deterministic Python, stochastic Python (also available as a switch on the Simulator page) and Verilog-A with a TCAM circuit.
+- **source code** in three languages: deterministic Python, stochastic Python (also available as a switch on the Simulator page) and Verilog-A with a TCAM circuit, all in the two-state kinetics version.
+
+The default parameters are the D4 Gra/h-BN/Gra values of Supplementary Table S2 (k_attempt = 45e12 Hz, p_set = 9, p_reset = 0.8, alpha = 5.35e18 eV/J), shared by the Python code, the Verilog-A file and the temperature script (see `documentation/CHANGES_FROM_ORIGINAL.md`, version 2.1.0).
 
 The simulation runs the **Python model inside the browser** using [Pyodide](https://pyodide.org). There is no server, so the site can be hosted free on **GitHub Pages**.
 
@@ -51,9 +53,10 @@ frontend/                   user interface (css, js, assets)
 backend/                    Python model run by the website + experimental data
 config/                     editable configuration
 content/                    editable page text (Markdown + LaTeX)
-original_code/              original source files (read-only)
-Luisier_IOP_deterministic.py  authoritative original deterministic script (read-only)
-validation/                 automated tests (website model vs. original script)
+twostate_code/              two-state code (D4 deterministic, stochastic, Verilog-A, TCAM netlist, temperature script)
+original_code/              previous threshold-based model files (unchanged, no longer used)
+Luisier_IOP_deterministic.py  previous deterministic script (unchanged, no longer used)
+validation/                 automated tests (website model vs. two-state reference script)
 architecture/               architecture and backend/frontend API
 documentation/              guides and change log
 scientific_analysis/        analysis reports and author decisions
@@ -66,7 +69,7 @@ python -m pip install -r requirements.txt
 python -m pytest validation -v
 ```
 
-The tests execute the original script and confirm the website model reproduces it. 98 % of points are bit-identical, and the maximum relative difference is 3.7e-15.
+The tests execute the two-state reference script and confirm the website model reproduces it. 98 % of points are bit-identical, and the maximum relative difference is 3.7e-15.
 
 ## Dependencies
 

@@ -77,7 +77,7 @@ Slider changes are debounced, and the latest request always wins. Browser result
 | TCAM figures or new figures | Drop the image into `frontend/assets/figures/`, reference it in `content/tcam.md` | No |
 | A parameter that does not yet exist in the model | `backend/memristor_model.py` + config + test | Yes (Python only) |
 
-The website reads everything from the config and content files at load time; nothing is hard-coded in the frontend. The test suite fails if a config default stops matching the original code.
+The website reads everything from the config and content files at load time; nothing is hard-coded in the frontend. The test suite fails if a config default stops matching the two-state reference code.
 
 ## 4. Repository layout (target)
 
@@ -85,8 +85,9 @@ The website reads everything from the config and content files at load time; not
 Memristor_Website/
 ├─ index.html                      website entry page (loads frontend/)
 ├─ start_website.bat               local server for Windows
-├─ Luisier_IOP_deterministic.py    original (read-only, authoritative)
-├─ original_code/                  originals (read-only)
+├─ twostate_code/                  two-state reference code (read-only, authoritative)
+├─ Luisier_IOP_deterministic.py    previous model (read-only, unused)
+├─ original_code/                  previous model files (read-only, unused)
 ├─ backend/
 │   ├─ memristor_model.py          website model (Phase 2, done)
 │   └─ data/experimental_iv.json   x_exp, y_exp (Phase 2, done)
@@ -104,7 +105,7 @@ Memristor_Website/
 
 - **GitHub Pages:** "Deploy from branch", serving the `main` branch from its root. The site appears at `https://<user>.github.io/<repo>/`; the root `index.html` is the site.
 - **Local and Windows:** double-click `start_website.bat` (or `python -m http.server 8000 --bind 127.0.0.1` in the project root), then open `http://localhost:8000`. A server is needed because browsers block `fetch()` from `file://` pages.
-- **Publication:** GitHub Pages publishes the entire repository, including `original_code/stochastic.py`. The author decided to show that file as documentation.
+- **Publication:** GitHub Pages publishes the entire repository, including `twostate_code/stochastic_final_twostate.py`.
 
 ## 6. Scope limits
 

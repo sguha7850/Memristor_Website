@@ -39,7 +39,7 @@ Example entry:
 | `classification`, `classification_note` | Physical / fitting / numerical …, shown in the parameter table |
 | `references` | e.g. `[{"id": "Smith2024", "text": "A. Smith et al., Journal 1, 2 (2024)", "doi": "10.xxxx/yyyy"}]` |
 
-**Do not change `default`.** It must equal the value in the original code; the tests check this. If you deliberately change a value in the original code, update `default` here and in `backend/memristor_model.py` (`ORIGINAL_DEFAULTS`) too.
+**Do not change `default`.** It must equal the value in the two-state reference code (`twostate_code/`); the tests check this. If you deliberately change a value in the original code, update `default` here and in `backend/memristor_model.py` (`ORIGINAL_DEFAULTS`) too.
 
 **Variant-specific parameters** (`alpha`, `Eset`, `Ereset`) keep `default`, `min` and `max` under `"variants": {"empirical": {...}, "ab_initio": {...}}`.
 
@@ -56,7 +56,7 @@ The slider appears automatically. No code change is needed, because the model al
 ## 3. Adding a completely new parameter
 
 A new parameter means a change to the physics, so it needs the model code to change:
-1. Add it to `backend/memristor_model.py`, in `ORIGINAL_DEFAULTS` and in the equation.
+1. Add it to `backend/memristor_model.py`, in `ORIGINAL_DEFAULTS` and in the rate/step functions.
 2. Add it to the config.
 3. Run the tests.
 
@@ -76,7 +76,7 @@ Ask for help with this step if needed.
 |---|---|
 | `{{toc}}` | table of contents for the page |
 | `{{param-table}}` | parameter table generated from the config (units appear automatically) |
-| `{{code src="original_code/stochastic.py" lang="python" title="..."}}` | a source file with Copy and Download buttons |
+| `{{code src="twostate_code/stochastic_final_twostate.py" lang="python" title="..."}}` | a source file with Copy and Download buttons |
 
 **Placeholders:** text still to be written is marked `<span class="todo">to be added</span>`. Replace it with your text.
 
@@ -100,8 +100,8 @@ In `config/site.json`, a page can list source files in `"aside"`. They are shown
 
 ```json
 "aside": [
-  { "src": "Luisier_IOP_deterministic.py", "lang": "python", "title": "Deterministic model (Python)" },
-  { "src": "original_code/stochastic.py", "lang": "python", "title": "Stochastic model (Python)" }
+  { "src": "twostate_code/D4_Luisier_IOP_deterministic_twostate.py", "lang": "python", "title": "Deterministic model (Python)" },
+  { "src": "twostate_code/stochastic_final_twostate.py", "lang": "python", "title": "Stochastic model (Python)" }
 ]
 ```
 

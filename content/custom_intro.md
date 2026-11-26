@@ -1,8 +1,8 @@
 # Simulate your own device
 
-Use the energy-landscape model with your own device parameters and experimental data.
+Use the two-state kinetics model with your own device parameters and experimental data.
 
-1. In the **model file** below, change only the **parameter values** (for example `Eset`, `Ereset`, `beta`, `k_attempt`, `Is`, `n_set`, `n_reset`, `G0`, the window exponents and the sweep settings).
+1. In the **model file** below, change only the **parameter values** (for example `Eset`, `Ereset`, `beta`, `k_attempt`, `Is`, `n_set`, `n_reset`, `G0`, the window exponents and the sweep settings). The template's example values were fitted with the previous model and may need refitting.
 2. Replace the arrays **`x_exp`** (voltage, V) and **`y_exp`** (current, A) with your measured I–V data.
 3. Press **Run code**. The simulated I–V curve is plotted together with your data, along with the state variable against voltage.
 

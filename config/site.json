@@ -1,11 +1,11 @@
 {
   "_readme": "Site-level settings. Edit titles, navigation and text freely. Each page is either the interactive simulator or a Markdown file from content/. Add a page by adding an entry here and creating its .md file. See documentation/EDITING_GUIDE.md. A markdown page may have an 'aside' list of source files shown in a right-hand column (stacked below the text on narrow screens).",
   "title": "Energy-Landscape Derived Compact Model for 2D Memristor",
-  "subtitle": "Interactive deterministic simulation of resistive switching",
+  "subtitle": "Interactive two-state kinetics simulation of resistive switching",
   "author": "",
   "affiliation": "",
   "contact": "",
-  "footer": "Simulations run in your browser with the original Python model (via Pyodide). No data leaves your computer.",
+  "footer": "Simulations run in your browser with the two-state Python model (via Pyodide). No data leaves your computer.",
   "pages": [
     {
       "id": "simulator",
@@ -27,22 +27,27 @@
       "source": "content/model.md",
       "aside": [
         {
-          "src": "Luisier_IOP_deterministic.py",
+          "src": "twostate_code/D4_Luisier_IOP_deterministic_twostate.py",
           "lang": "python",
           "title": "Deterministic model (Python)"
         },
         {
-          "src": "original_code/stochastic.py",
+          "src": "twostate_code/stochastic_final_twostate.py",
           "lang": "python",
           "title": "Stochastic model (Python)"
         },
         {
-          "src": "original_code/A_Mem_Code_Alpha.va",
+          "src": "twostate_code/temperature_D4_abinitio_twostate.py",
+          "lang": "python",
+          "title": "Temperature dependence (Python)"
+        },
+        {
+          "src": "twostate_code/A_Mem_Code_Alpha_twostate.va",
           "lang": "verilog",
           "title": "Verilog-A model"
         },
         {
-          "src": "original_code/TCAM_new.in",
+          "src": "twostate_code/TCAM_new_twostate.in",
           "lang": "plaintext",
           "title": "TCAM circuit netlist (SmartSpice)"
         }

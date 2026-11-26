@@ -1,0 +1,38 @@
+* 4. AND Gate: Cascaded Memristor Logic (Fixed Math)
+
+* --- Models and Options ---
+.verilog "A_Mem_Code_Alpha.va"
+.model nmos180 nmos level=1
+.options itl4=100 reltol=0.005
+
+* --- Power Supply and Input Signals ---
+Vdd  vdd 0 DC 5
+Vin1 in1 0 PULSE(0 5 0 1u 1u 2m 4m)
+Vin2 in2 0 PULSE(0 5 0 1u 1u 1m 2m)
+
+* --- STAGE 1: NAND Gate ---
+* Dummy source to measure Stage 1 current
+Vmeas_mem1 vdd top1 DC 0
+
+x1 top1 n_out w1 A_Mem_Code_Alpha
+r1 w1   0     1G
+m1 n_out in1 mid 0 nmos180 L=180n W=10u
+m2 mid   in2 0   0 nmos180 L=180n W=10u
+
+* --- STAGE 2: NOT Gate ---
+* Dummy source to measure Stage 2 current
+Vmeas_mem2 vdd top2 DC 0
+
+x2 top2 out   w2 A_Mem_Code_Alpha
+r2 w2   0     1G
+m3 out  n_out 0 0 nmos180 L=180n W=10u
+
+* --- Simulation and Analysis ---
+.tran 10u 6m
+.meas tran avg_power AVG p(Vdd)
+
+* Save all necessary nodes and currents
+.save v(in1) v(in2) v(n_out) v(out) v(top1) v(top2) i(Vmeas_mem1) i(Vmeas_mem2)
+.plot tran v(in1) v(in2) v(out)
+.print tran v(in1) v(in2) v(out)
+.end

@@ -1,0 +1,19 @@
+* Testbench for MoTe2 Phase Change Memristor -- stochastic model
+* File memristor_stochastic.va declares module memristor_stochastic
+.verilog "A_Mem_Code_Alpha_twostate.va"
+
+* 4.0 V, 1 kHz sine (matches the Python drive)
+V1 p 0 SIN(0 4.0 1000)
+
+* Instance: nodes (p, n, w_position), then the module name
+YVLG1 p 0 w_monitor A_Mem_Code_Alpha_twostate
+
+* Load on the state-monitor node
+Rmon w_monitor 0 1G
+
+* 1 cycle (1 ms); last field caps the internal step at 100 ns
+.tran 100n 1m 0 100n
+
+* Device current = -I(V1)
+.iplot v(p) i(YVLG1.p)
+.end

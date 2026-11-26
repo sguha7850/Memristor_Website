@@ -124,7 +124,7 @@ function paramTable(cfg) {
         value = `<code>${fmtNum(p.default)}</code>`;
         if (isSlider) range = `${fmtNum(p.min)} – ${fmtNum(p.max)}${p.scale === "log" ? " (log)" : ""}`;
       }
-      const units = p.units ? escapeHtml(p.units) : (p.integer ? "—" : `<span class="todo">to be added</span>`);
+      const units = p.units ? (p.units === "dimensionless" ? "-" : escapeHtml(p.units)) : (p.integer ? "-" : `<span class="todo">to be added</span>`);
       const note = [p.description, p.classification_note].filter(Boolean).map(escapeHtml).join(" ");
       rows.push(`<tr>
         <td>${codeName}</td>

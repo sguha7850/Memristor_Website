@@ -1,8 +1,8 @@
 """
 Tests for the optional stochastic mode.
 
-The ORIGINAL stochastic script (original_code/stochastic.py) is executed
-read-only up to its simulation loop (plotting/statistics cut off), with
+The reference stochastic script (twostate_code/stochastic_final_twostate.py)
+is executed read-only up to its simulation loop (plotting/statistics cut off), with
 np.random.normal replaced by the exact same Gaussian sequence that the website
 model draws (random.Random(seed).gauss).  The result must then agree with
 backend/memristor_model.simulate_stochastic point by point.
@@ -20,14 +20,22 @@ sys.path.insert(0, str(ROOT / "backend"))
 import memristor_model as mm  # noqa: E402
 import web_api  # noqa: E402
 
-SRC = (ROOT / "original_code" / "stochastic.py").read_text()
+# The stochastic reference script has its own parameter set (k_attempt = 6e12, q = 1.6e-19,
+# alpha = beta/(L q) with beta = 0.6e-9 and L = 0.7e-9, linear window p_set = p_reset = 1).
+# It has not been updated to the D4 Table S2 values used as website defaults, so the
+# comparison passes the script's own values explicitly.
+_Q_STOCH = 1.6e-19
+STOCH_PARAMS = {"k_attempt": 6e12, "q": _Q_STOCH, "alpha": 0.6e-9 / (0.7e-9 * _Q_STOCH),
+                "p_set": 1.0, "p_reset": 1.0}
+
+SRC = (ROOT / "twostate_code" / "stochastic_final_twostate.py").read_text()
 
 
 def run_original(seed, cycles=3, pts=400, sigma=1.0):
-    code = SRC.split("# --- 4. Extract")[0]
+    code = SRC.split("V_set_list = []")[0]
     code = code.replace("import matplotlib.pyplot as plt", "plt = None")
     code = code.replace("from matplotlib.ticker import LogLocator, AutoMinorLocator", "")
-    code = code.replace("num_cycles = 50", f"num_cycles = {cycles}")
+    code = code.replace("num_cycles = 20", f"num_cycles = {cycles}")
     code = code.replace("pts_per_cycle = 1000", f"pts_per_cycle = {pts}")
     code = code.replace("self.sigma = 1", f"self.sigma = {sigma}")
     rng = random.Random(seed)
@@ -35,7 +43,7 @@ def run_original(seed, cycles=3, pts=400, sigma=1.0):
     real = np.random.normal
     np.random.normal = lambda m, s: rng.gauss(m, s)
     try:
-        exec(compile(code, "stochastic.py", "exec"), g)
+        exec(compile(code, "stochastic_final_twostate.py", "exec"), g)
     finally:
         np.random.normal = real
     return g
@@ -43,7 +51,7 @@ def run_original(seed, cycles=3, pts=400, sigma=1.0):
 
 def test_matches_original_stochastic_script():
     g = run_original(seed=7)
-    r = mm.simulate_stochastic({"num_cycles": 3, "pts_per_cycle": 400}, "empirical", seed=7)
+    r = mm.simulate_stochastic({**STOCH_PARAMS, "num_cycles": 3, "pts_per_cycle": 400}, "empirical", seed=7)
     np.testing.assert_allclose(r["V"], g["V_signal"], rtol=1e-12)
     np.testing.assert_allclose(r["I"], np.array(g["current"]), rtol=1e-9, atol=1e-18)
     assert r["status"] == "ok"
@@ -51,7 +59,7 @@ def test_matches_original_stochastic_script():
 
 def test_noise_off_equals_original_with_sigma_zero():
     g = run_original(seed=1, sigma=0.0)
-    r = mm.simulate_stochastic({"num_cycles": 3, "pts_per_cycle": 400}, "empirical", seed=1, delta=0.0)
+    r = mm.simulate_stochastic({**STOCH_PARAMS, "num_cycles": 3, "pts_per_cycle": 400}, "empirical", seed=1, delta=0.0)
     np.testing.assert_allclose(r["I"], np.array(g["current"]), rtol=1e-9, atol=1e-18)
 
 

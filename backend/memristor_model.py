@@ -1,22 +1,30 @@
 """
-Website-compatible implementation of the deterministic memristor model.
+Website-compatible implementation of the two-state kinetics memristor model.
 
-Source of truth (read-only original):
-    D:\\Memristor_Website\\Luisier_IOP_deterministic.py   (the "alpha" copy,
-    designated authoritative by the author, decision A1)
+Source of truth (read-only reference):
+    twostate_code/D4_Luisier_IOP_deterministic_twostate.py
+
+State kinetics (forward SET and backward RESET fluxes act at every voltage):
+    dw/dt = kf*(1 - w)**p_set - kr*w**p_reset
+    kf = k_attempt*exp(-(Eset   - alpha*q*V)/(k_B*T))
+    kr = k_attempt*exp(-(Ereset + alpha*q*V)/(k_B*T))
+advanced with one explicit-Euler step per time step and clipped to [0, 1].
 
 This module reproduces the numerical behaviour of that script exactly
-(explicit-Euler update, clipping, polarity-selected ideality factor,
-linear HRS/LRS current blend, current floor). Differences from the original
-are purely structural and are listed in documentation/CHANGES_FROM_ORIGINAL.md:
+(Euler update, clipping, polarity-selected ideality factor, linear HRS/LRS
+current blend, current floor). The previous model (separate SET/RESET
+expressions selected by the sign of V) has been removed; see
+documentation/CHANGES_FROM_ORIGINAL.md. Differences from the reference script
+are purely structural and are listed there:
 
   * parameters are passed in as a dict instead of module globals;
   * the empirical and ab initio ("_fp") variants are run as two calls of the
     same function with different (alpha, Eset, Ereset) instead of one loop;
   * pure-Python `math` replaces numpy scalar calls (no numpy needed in the
     browser; equivalence is verified in validation/test_model_equivalence.py);
-  * the unused stochastic draw `np.random.normal` (whose result was discarded)
-    and all plotting code are omitted;
+  * `alpha` is a direct input (Table S2 values), as in the reference script;
+  * the unused stochastic draw `np.random.normal` in the reference script
+    (whose result was discarded) and all plotting code are omitted;
   * non-finite results are detected and reported (the arithmetic itself is
     unchanged, an exp overflow still yields inf exactly as numpy does).
 
@@ -29,52 +37,49 @@ from __future__ import annotations
 import math
 import random
 
-MODEL_VERSION = "1.1.0"
+MODEL_VERSION = "2.1.0"
 
 # ---------------------------------------------------------------------------
-# Original values, transcribed from Luisier_IOP_deterministic.py (alpha copy).
-# Line numbers refer to that file.  Units are given ONLY where the original
-# source states them; "" means "not stated in source" (to be added by author).
+# Reference values, transcribed from
+# twostate_code/D4_Luisier_IOP_deterministic_twostate.py, which holds the D4
+# Gra/h-BN/Gra parameters of Supplementary Table S2.
+# Line numbers refer to that file.  Units are given ONLY where the source
+# states them; "" means "not stated in source" (to be added by author).
 # ---------------------------------------------------------------------------
-L_ORIG = 0.7e-9                      # line 16, "Device thickness (0.7nm)"
-Q_ORIG = 1.6 * 10 ** -19             # line 17
-BETA_ORIG = 0.6e-9                   # line 21
-BETA_FP_ORIG = 0.56e-9               # line 22
+Q_ORIG = 1.602e-19                   # line 16 (C); converts alpha (eV/J) to eV/V
 
 ORIGINAL_DEFAULTS = {
     # shared parameters
     "k_B": 8.617e-5,                 # line 13 (eV/K)
     "T": 300.0,                      # line 14 (K)
-    "q": Q_ORIG,                     # line 17
-    "k_attempt": 6e12,               # line 25 (Hz)
-    "Is": 5.0e-9,                    # line 28
-    "n_set": 16.280,                 # line 29
-    "n_reset": 15.0,                 # line 30
-    "vt": 0.026,                     # line 31
+    "q": Q_ORIG,                     # line 16
+    "k_attempt": 45e12,              # line 21 (Hz), Table S2
+    "Is": 5.0e-9,                    # line 24
+    "n_set": 16.280,                 # line 25
+    "n_reset": 15.0,                 # line 26
+    "vt": 0.026,                     # line 27
     "Go": 0.05e-2,                   # line 15 (G0); N_channels = 1 ignored (decision B1)
-    "p_set": 9.0,                    # line 64
-    "p_reset": 0.8,                  # line 65
-    "v_off": 0.0,                    # line 53
-    "v_on": 0.0,                     # line 54
-    "w_init": 0.0,                   # line 61
-    "current_floor": 1e-11,          # line 133 (visualisation only, decision B9)
+    "p_set": 9.0,                    # line 58, Table S2
+    "p_reset": 0.8,                  # line 59, Table S2
+    "w_init": 0.0,                   # line 55
+    "current_floor": 1e-11,          # line 114 (visualisation only, decision B9)
     # stimulus / numerical settings
-    "V_max": 4.0,                    # line 45
-    "freq": 1e3,                     # line 37
-    "num_cycles": 40,                # line 38
-    "pts_per_cycle": 1000,           # line 41
+    "V_max": 4.0,                    # line 41
+    "freq": 1e3,                     # line 33
+    "num_cycles": 40,                # line 34
+    "pts_per_cycle": 1000,           # line 37
 }
 
 VARIANT_DEFAULTS = {
-    # empirical model (lines 23, 55, 56)
+    # free (fitted) model: lines 19, 50, 51
     "empirical": {
-        "alpha": BETA_ORIG / (L_ORIG * Q_ORIG),
+        "alpha": 5.35e18,            # eV/J, alpha*q = 0.857 eV/V
         "Eset": 3.1,
         "Ereset": 3.7,
     },
-    # ab initio / first-principles model (lines 24, 57, 58)
+    # ab initio model: lines 20, 52, 53
     "ab_initio": {
-        "alpha": BETA_FP_ORIG / (L_ORIG * Q_ORIG),
+        "alpha": 5.00e18,            # eV/J, alpha*q = 0.801 eV/V
         "Eset": 3.0,
         "Ereset": 3.5,
     },
@@ -135,21 +140,21 @@ def time_grid(freq: float, num_cycles: int, pts_per_cycle: int):
     return t, step
 
 
-def dw_dt(v: float, w: float, p: dict) -> float:
-    """State rate, original lines 71-79 (identical form for both variants)."""
+def rates(v: float, p: dict):
+    """Forward (SET) and backward (RESET) Arrhenius rates, reference lines 69-76 (rates / rates_fp)."""
     kT = p["k_B"] * p["T"]
-    if v > p["v_off"]:
-        window = (1 - w) ** p["p_set"]
-        return p["k_attempt"] * _exp((-(p["Eset"] - p["alpha"] * (p["q"] * v))) / kT) * window
-    elif v < p["v_on"]:
-        window = -(w) ** p["p_reset"]
-        return p["k_attempt"] * _exp((-(p["Ereset"] - p["alpha"] * (abs(p["q"] * v)))) / kT) * window
-    else:
-        return 0
+    kf = p["k_attempt"] * _exp(-(p["Eset"] - p["alpha"] * (p["q"] * v)) / kT)
+    kr = p["k_attempt"] * _exp(-(p["Ereset"] + p["alpha"] * (p["q"] * v)) / kT)
+    return kf, kr
+
+
+def step(w: float, kf: float, kr: float, dt: float, p_set: float, p_reset: float) -> float:
+    """One explicit-Euler step of dw/dt = kf*(1-w)**p_set - kr*w**p_reset (reference lines 66-67)."""
+    return w + (kf * (1 - w) ** p_set - kr * w ** p_reset) * dt
 
 
 def current(v: float, w: float, p: dict):
-    """Current, original lines 121-133. Returns (I_total_signed, I_plotted)."""
+    """Current, reference lines 105-118. Returns (I_total_signed, I_plotted)."""
     n_current = p["n_set"] if v >= 0 else p["n_reset"]
     I_sch = p["Is"] * (_exp(abs(v) / (n_current * p["vt"])) - 1) * _sign(v)
     I_met = p["Go"] * v
@@ -160,7 +165,7 @@ def current(v: float, w: float, p: dict):
 
 def simulate(params: dict | None = None, variant: str = "empirical") -> dict:
     """
-    Run the deterministic model over the sinusoidal voltage sweep.
+    Run the two-state kinetics model over the sinusoidal voltage sweep.
 
     params  : dict overriding any key of default_params(variant).
     returns : dict with lists t [s], V, w, I (signed I_total), I_abs (plotted,
@@ -182,8 +187,9 @@ def simulate(params: dict | None = None, variant: str = "empirical") -> dict:
     w = p["w_init"]
     for ti in t:
         v = V_max * math.sin(two_pi_f * ti)
-        rate = dw_dt(v, w, p)
-        w = _clip01(w + rate * dt)
+        kf, kr = rates(v, p)
+        dw_det = step(w, kf, kr, dt, p["p_set"], p["p_reset"]) - w
+        w = _clip01(w + dw_det)
         I_tot, I_abs = current(v, w, p)
         V_out.append(v)
         w_out.append(w)
@@ -225,20 +231,22 @@ def simulate_both(shared: dict | None = None,
 
 
 # ---------------------------------------------------------------------------
-# Stochastic variant (documented source: original_code/stochastic.py, loop at
-# lines 88-116).  Optional on the website (switch); the deterministic functions
-# above are untouched.
+# Stochastic variant (documented source:
+# twostate_code/stochastic_final_twostate.py, loop at lines 56-85).
+# Optional on the website (switch); the deterministic functions above are
+# untouched.
 #   w = w_det + w_stoch
-#   w_det   : deterministic kinetics, accumulated and clipped to [0, w_det_max]
+#   w_det   : two-state Euler kinetics evaluated with w_det itself, clipped to [0, w_det_max]
 #   w_stoch : accumulates delta * N(0,1) * sqrt(dt)    (delta = sigma/eta)
 #   the total w is kept inside [0, 1] by adjusting w_stoch.
-# The kinetics rate is evaluated with the TOTAL state w, exactly as in the source.
 # Differences from the source: math/random instead of numpy (so the random
-# numbers differ from np.random.normal, the statistics are the same), and an
-# explicit seed so that a run can be repeated.
+# numbers differ from np.random.normal, the statistics are the same), an
+# explicit seed so that a run can be repeated, and the window exponents p_set
+# and p_reset (the stochastic source has none, i.e. p_set = p_reset = 1; the defaults here are the Table S2 values 9 and 0.8)
+# are applied to w_det as in the deterministic model.
 # ---------------------------------------------------------------------------
-STOCHASTIC_DEFAULTS = {"delta": 1.0,        # sigma / eta = 1 / 1   (source lines 59-60)
-                       "w_det_max": 0.90}   # np.clip(..., 0, 0.90)  (source line 96)
+STOCHASTIC_DEFAULTS = {"delta": 1.0,        # sigma / eta = 1 / 1   (source lines 41-42)
+                       "w_det_max": 0.90}   # np.clip(..., 0, 0.90)  (source line 62)
 
 
 def simulate_stochastic(params: dict | None = None, variant: str = "empirical",
@@ -263,7 +271,8 @@ def simulate_stochastic(params: dict | None = None, variant: str = "empirical",
     w_stoch = 0.0
     for ti in t:
         v = p["V_max"] * math.sin(two_pi_f * ti)
-        dw_det = dw_dt(v, w, p) * dt
+        kf, kr = rates(v, p)
+        dw_det = step(w_det, kf, kr, dt, p["p_set"], p["p_reset"]) - w_det
         dw_stoch = delta * rng.gauss(0.0, 1.0) * sqrt_dt
         w_det = _clip(w_det + dw_det, 0.0, w_det_max)
         w_stoch += dw_stoch

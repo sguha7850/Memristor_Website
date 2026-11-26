@@ -5,11 +5,11 @@ This contract is fixed before the frontend is implemented. Both sides must follo
 ## 1. Python API — `backend/memristor_model.py`
 
 ### `default_params(variant="empirical") -> dict`
-Returns the full parameter dict reproducing the original script for that variant.
+Returns the full parameter dict reproducing the two-state reference script (D4) for that variant.
 - `variant` is `"empirical"` or `"ab_initio"`.
 
 ### `simulate(params=None, variant="empirical") -> dict`
-Runs the original explicit-Euler sweep for one variant.
+Runs the two-state explicit-Euler sweep ($dw/dt = k_f(1-w)^{p_{set}} - k_r w^{p_{reset}}$) for one variant.
 - **`params`:** overrides any key of `default_params(variant)`. An unknown key raises `KeyError`.
 
 **Result:**
@@ -37,7 +37,7 @@ Runs both variants and returns `{"empirical": result, "ab_initio": result}`.
 
 ### Parameter names (exact, case-sensitive)
 - **Sliders:** `k_attempt`, `alpha`, `Eset`, `Ereset`, `n_set`, `n_reset`, `p_set`, `p_reset`, `Go`, `Is`
-- **Fixed:** `k_B`, `T`, `q`, `vt`, `v_off`, `v_on`, `w_init`, `current_floor`, `V_max`, `freq`, `num_cycles`, `pts_per_cycle`
+- **Fixed:** `k_B`, `T`, `q`, `vt`, `w_init`, `current_floor`, `V_max`, `freq`, `num_cycles`, `pts_per_cycle`
 - **Variant-specific:** `alpha`, `Eset`, `Ereset`. All others are shared.
 
 ## 2. Worker protocol — `frontend/sim-worker.js`
@@ -79,7 +79,7 @@ The frontend builds every control from this file.
 | `references` | no | list of `{ "id", "text", "doi", "url" }` |
 
 **Enforced by `validation/`:**
-- Every default equals the original code.
+- Every default equals the two-state reference code.
 - `min < default < max` for every slider.
 - `min > 0` for log-scale sliders.
 - The config covers exactly the model's parameters.

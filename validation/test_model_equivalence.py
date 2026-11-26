@@ -5,14 +5,17 @@ Run from the project root:
     python -m pytest validation -v
 
 What is tested
-  1. The adapted model (backend/memristor_model.py) reproduces the ORIGINAL
-     script (Luisier_IOP_deterministic.py, alpha copy) point-by-point for both
-     the empirical and ab initio variants.  The original file is executed
-     read-only, with matplotlib output suppressed; it is never modified.
-  2. Every default in config/model_config.json equals the original value.
+  1. The adapted model (backend/memristor_model.py) reproduces the reference
+     two-state script (twostate_code/D4_Luisier_IOP_deterministic_twostate.py)
+     point-by-point for both the empirical and ab initio variants.  The
+     reference file is executed read-only, with matplotlib output suppressed;
+     it is never modified.
+  2. Every default in config/model_config.json equals the reference value.
   3. Every slider range is valid and contains its default.
   4. Selected slider extremes give finite results (no overflow / NaN).
   5. Out-of-range parameters are reported as 'invalid', not silently plotted.
+  6. The Euler update agrees with the exact solution of the linear two-state
+     equation (p_set = p_reset = 1) when the time step is small.
 """
 
 import json
@@ -29,14 +32,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 import memristor_model as mm  # noqa: E402
 
-ORIGINAL = ROOT / "Luisier_IOP_deterministic.py"
+ORIGINAL = ROOT / "twostate_code" / "D4_Luisier_IOP_deterministic_twostate.py"
 CONFIG = ROOT / "config" / "model_config.json"
 RTOL = 1e-12
 
 
 @pytest.fixture(scope="module")
 def original():
-    """Execute the original script with plotting disabled; return its globals."""
+    """Execute the reference two-state script with plotting disabled; return its globals."""
     if not ORIGINAL.exists():
         pytest.skip(f"original not found at {ORIGINAL}")
     os.environ["MPLBACKEND"] = "Agg"
@@ -89,7 +92,7 @@ def test_scalar_defaults_match_original(original):
         assert d[name] == g[name], name
     assert d["Go"] == g["G0"]
     m = g["MoTe2"]()
-    for name in ["p_set", "p_reset", "v_off", "v_on", "w_init"]:
+    for name in ["p_set", "p_reset", "w_init"]:
         assert d[name] == getattr(m, name), name
     assert mm.VARIANT_DEFAULTS["empirical"]["alpha"] == g["alpha"]
     assert mm.VARIANT_DEFAULTS["ab_initio"]["alpha"] == g["alpha_fp"]
@@ -150,6 +153,34 @@ def test_each_slider_extreme_is_finite(config, which):
         if r["status"] != "ok":
             bad.append((name, variant, spec[which]))
     assert not bad, f"non-finite results at slider extremes: {bad}"
+
+
+def test_both_fluxes_act_at_every_voltage():
+    """Two-state structure: kf and kr are both positive at positive AND negative V."""
+    p = mm.default_params()
+    for v in (-2.0, 2.0):
+        kf, kr = mm.rates(v, p)
+        assert kf > 0 and kr > 0
+    kf_pos, kr_pos = mm.rates(+2.0, p)
+    kf_neg, kr_neg = mm.rates(-2.0, p)
+    assert kf_pos > kf_neg and kr_neg > kr_pos     # +V favours SET, -V favours RESET
+
+
+def test_euler_matches_exact_linear_solution():
+    """p_set = p_reset = 1: dw/dt = kf(1-w) - kr w has w(t) = w_inf + (w0 - w_inf) exp(-(kf+kr) t)."""
+    p = mm.default_params()
+    v = 1.0
+    kf, kr = mm.rates(v, p)
+    ks = kf + kr
+    T_end = 0.2 / ks
+    n = 20000
+    dt = T_end / n
+    w = 0.3
+    for _ in range(n):
+        w = w + (mm.step(w, kf, kr, dt, 1.0, 1.0) - w)
+    w_inf = kf / ks
+    exact = w_inf + (0.3 - w_inf) * math.exp(-ks * T_end)
+    assert w == pytest.approx(exact, rel=1e-4)
 
 
 def test_overflow_is_reported_not_hidden():

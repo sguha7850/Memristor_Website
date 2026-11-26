@@ -15,8 +15,9 @@ G0 = 0.4e-2             # DP1 conductance
 L = 0.7e-9              # Device thickness (0.7nm)
 
 # --- 2. Model Parameters ---
-Ea = 2.0                # Activation Energy (eV)
+q = 1.6e-19             # Elementary charge (C)
 beta = 0.65e-9          # Field coupling constant (eV*m/V)
+alpha = beta / (L * q)  # Barrier-lowering coefficient (1/C): alpha*q*V is in eV
 k_attempt = 1e10        # Attempt frequency (Hz)
 
 # Schottky Parameters
@@ -31,35 +32,33 @@ G_metallic = N_channels * G0
 
 freq = 1e3                          # 1 kHz
 t = np.linspace(0, 1/freq, 25000)   # 1 cycle
-V_max = 4.0                         # 4.5V Amplitude
+V_max = 4.0                         # 4.0V Amplitude
 V_signal = V_max * np.sin(2 * np.pi * freq * t)
 V_signal[V_signal < 0] *= 0.4
 dt = t[1] - t[0]
 
 class MoTe2:
     def __init__(self): 
-        # Thresholds
-        self.v_off = 0.4
-        self.v_on = -0.4
+        # Activation energies (eV)
         self.Eset = 3.39
         self.Ereset = 1.38
 
         # State limits
         self.w_init = 0    # Starts in OFF State
         self.w = self.w_init
-        self.p_set = 5
-        self.p_reset = 0.3
+        self.p_set = 1
+        self.p_reset = 1
 
-    def dw_dt(self, v):
-        if v > self.v_off:
-            window = (1 - self.w)**self.p_set
-            return k_attempt * np.exp((-(self.Eset - beta * (v/L)) / (k_B * T))) * window
-        elif v < self.v_on:
-            # Using -(self.w**p) to ensure a negative rate for RESET
-            window = -(self.w)**self.p_reset 
-            return k_attempt * np.exp((-(self.Ereset - beta * (abs(v/L))) / (k_B * T))) * window
-        else:
-            return 0
+    @staticmethod
+    def step(w, kf, kr, dt, p_set, p_reset):
+        # Two-state kinetics, explicit Euler: dw/dt = kf*(1-w)^p_set - kr*w^p_reset
+        return w + (kf * (1 - w) ** p_set - kr * w ** p_reset) * dt
+
+    def rates(self, v):
+        # Forward (SET) and backward (RESET) rates act at every voltage
+        kf = k_attempt * np.exp(-(self.Eset - alpha*(q*v)) / (k_B * T))
+        kr = k_attempt * np.exp(-(self.Ereset + alpha*(q*v)) / (k_B * T))
+        return kf, kr
 
 # --- 3. Simulation Loop ---
 memristor = MoTe2()
@@ -68,11 +67,12 @@ state = []
 derivative = []
 
 for v in V_signal:
-    dw_val = memristor.dw_dt(v)
-    derivative.append(dw_val)
+    kf, kr = memristor.rates(v)
+    w_new = memristor.step(memristor.w, kf, kr, dt, memristor.p_set, memristor.p_reset)
+    derivative.append((w_new - memristor.w) / dt)
     
     # Update and clip state variable
-    memristor.w = np.clip(memristor.w + dw_val * dt, 0, 1)
+    memristor.w = np.clip(w_new, 0, 1)
     state.append(memristor.w)
     
     # Select ideality factor based on polarity

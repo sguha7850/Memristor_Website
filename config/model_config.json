@@ -1,11 +1,11 @@
 {
-  "_readme": "Editable website configuration. See documentation/EDITING_GUIDE.md. Defaults MUST equal the original code (enforced by validation/test_model_equivalence.py). Change label, symbol, units, description, min, max, step, scale, references freely. To turn a fixed parameter into a slider, move its entry from 'fixed' to 'sliders' and add scale/min/max. An empty units string means 'not stated in source' and is shown as such on the website. Units: a unit string, 'dimensionless', or '' (not yet added). 'show_in_table': false hides a fixed parameter from the documentation table. A variant with 'show_in_simulator': false is documented (parameter table) but not simulated on the Simulator page.",
-  "config_version": "1.0.0",
+  "_readme": "Editable website configuration. See documentation/EDITING_GUIDE.md. Defaults MUST equal the reference two-state code (enforced by validation/test_model_equivalence.py). Change label, symbol, units, description, min, max, step, scale, references freely. To turn a fixed parameter into a slider, move its entry from 'fixed' to 'sliders' and add scale/min/max. An empty units string means 'not stated in source' and is shown as such on the website. Units: a unit string, 'dimensionless', or '' (not yet added). 'show_in_table': false hides a fixed parameter from the documentation table. A variant with 'show_in_simulator': false is documented (parameter table) but not simulated on the Simulator page.",
+  "config_version": "2.1.0",
   "model": {
     "name": "Unified compact model for memristor",
     "device_name": "",
-    "source_file": "Luisier_IOP_deterministic.py",
-    "verilog_file": "original_code/A_Mem_Code_Alpha.va",
+    "source_file": "twostate_code/D4_Luisier_IOP_deterministic_twostate.py",
+    "verilog_file": "twostate_code/A_Mem_Code_Alpha_twostate.va",
     "description": ""
   },
   "variants": [
@@ -40,32 +40,32 @@
         "label": "Attempt frequency",
         "symbol": "k_{\\mathrm{attempt}}",
         "units": "Hz",
-        "units_source": "Python line 25 comment",
+        "units_source": "Python line 21 comment; value from Supplementary Table S2 (D4)",
         "classification": "physical",
-        "classification_note": "Physical meaning (attempt frequency); value chosen for best fit (manual fitting).",
-        "description": "Prefactor of the Arrhenius switching rate for both SET and RESET.",
+        "classification_note": "Physical meaning (attempt frequency); value chosen for best fit (Supplementary Table S2, D4).",
+        "description": "Prefactor of the forward (SET) and backward (RESET) Arrhenius rates k_f and k_r.",
         "scale": "log",
-        "default": 6000000000000.0,
-        "min": 600000000000.0,
-        "max": 60000000000000.0,
+        "default": 45000000000000.0,
+        "min": 4500000000000.0,
+        "max": 450000000000000.0,
         "references": []
       },
       {
         "name": "alpha",
         "label": "Barrier-lowering coefficient",
         "symbol": "\\alpha",
-        "units": "",
-        "units_source": "not stated in source",
+        "units": "eV/J",
+        "units_source": "Supplementary Table S2 (barrier-lowering coefficient, activation barrier reduced by alpha*q*V)",
         "classification": "fitting",
-        "classification_note": "Raw alpha as used in the code. Free data: fitted; ab initio (alpha_fp): calibrated to experimental data.",
-        "description": "Field-induced lowering of the activation barrier, entering as alpha*q*|V|.",
+        "classification_note": "Used as alpha*q*V in the code (eV for V in volts; q = 1.602e-19 C converts eV/J to eV/V). Free data: fitted. Ab initio (alpha_fp): calibrated to experimental data. Values of Supplementary Table S2 (D4).",
+        "description": "Field-induced change of the activation barriers, entering as alpha*q*V: for V > 0 it lowers the SET barrier and raises the RESET barrier, for V < 0 the reverse.",
         "scale": "linear",
         "variant_specific": true,
         "variants": {
           "empirical": {
-            "default": 5.357142857142857e+18,
-            "min": 4.2857142857142856e+18,
-            "max": 6.428571428571428e+18
+            "default": 5.35e+18,
+            "min": 4.28e+18,
+            "max": 6.42e+18
           },
           "ab_initio": {
             "default": 5e+18,
@@ -82,8 +82,8 @@
         "units": "eV",
         "units_source": "Verilog-A line 23 comment (not stated in the Python source)",
         "classification": "physical",
-        "classification_note": "Free data: fitted. Ab initio (Eset_fp): from reference papers.",
-        "description": "Activation barrier of the SET (OFF to ON) transition.",
+        "classification_note": "Free data: fitted. Ab initio (Eset_fp): first principles.",
+        "description": "Activation barrier of the forward SET (OFF to ON) transition, as seen at V = 0.",
         "scale": "linear",
         "variant_specific": true,
         "variants": {
@@ -107,8 +107,8 @@
         "units": "eV",
         "units_source": "Verilog-A line 24 comment (not stated in the Python source)",
         "classification": "physical",
-        "classification_note": "Free data: fitted. Ab initio (Ereset_fp): from reference papers.",
-        "description": "Activation barrier of the RESET (ON to OFF) transition.",
+        "classification_note": "Free data: fitted. Ab initio (Ereset_fp): first principles.",
+        "description": "Activation barrier of the backward RESET (ON to OFF) transition, as seen at V = 0.",
         "scale": "linear",
         "variant_specific": true,
         "variants": {
@@ -162,11 +162,11 @@
         "units": "dimensionless",
         "units_source": "author",
         "classification": "fitting",
-        "classification_note": "Fitted parameter (author, decision B5).",
-        "description": "Exponent of the SET window (1 - w)^p_set.",
+        "classification_note": "Window exponent. Default 9 (Supplementary Table S2, D4): the steep window (1-w)^9 allows the intermediate (partial-SET) state used in the TCAM operation.",
+        "description": "Exponent of the window (1 - w)^p_set that multiplies the forward (SET) rate k_f.",
         "scale": "linear",
         "default": 9.0,
-        "min": 1.0,
+        "min": 0.5,
         "max": 17.0,
         "references": []
       },
@@ -177,12 +177,12 @@
         "units": "dimensionless",
         "units_source": "author",
         "classification": "fitting",
-        "classification_note": "Fitted parameter (author, decision B5).",
-        "description": "Exponent of the RESET window w^p_reset.",
+        "classification_note": "Window exponent. Default 0.8 (Supplementary Table S2, D4).",
+        "description": "Exponent of the window w^p_reset that multiplies the backward (RESET) rate k_r.",
         "scale": "linear",
         "default": 0.8,
-        "min": 0.1,
-        "max": 1.5,
+        "min": 0.5,
+        "max": 17.0,
         "references": []
       },
       {
@@ -257,11 +257,11 @@
         "name": "q",
         "label": "Elementary charge",
         "symbol": "q",
-        "units": "",
-        "units_source": "not stated in Python source (Verilog-A: Coulombs)",
+        "units": "C",
+        "units_source": "Python line 16 comment: converts alpha (eV/J) to eV/V; Coulombs in Verilog-A",
         "classification": "constant",
-        "classification_note": "Value exactly as written in code: 1.6*10**-19.",
-        "default": 1.6000000000000002e-19,
+        "classification_note": "1.602e-19 C (the former 1.6e-19 was replaced to match the Verilog-A file and Supplementary Table S2; alpha*q = 0.857 eV/V for the free D4 model).",
+        "default": 1.602e-19,
         "references": []
       },
       {
@@ -274,28 +274,6 @@
         "classification_note": "Fixed at 0.026, independent of T (decision B2).",
         "default": 0.026,
         "references": []
-      },
-      {
-        "name": "v_off",
-        "label": "SET threshold",
-        "symbol": "v_{\\mathrm{off}}",
-        "units": "",
-        "units_source": "not stated in source",
-        "classification": "numerical",
-        "default": 0.0,
-        "references": [],
-        "show_in_table": false
-      },
-      {
-        "name": "v_on",
-        "label": "RESET threshold",
-        "symbol": "v_{\\mathrm{on}}",
-        "units": "",
-        "units_source": "not stated in source",
-        "classification": "numerical",
-        "default": 0.0,
-        "references": [],
-        "show_in_table": false
       },
       {
         "name": "w_init",
@@ -357,7 +335,7 @@
   "references": [],
   "experimental_data": "backend/data/experimental_iv.json",
   "stochastic": {
-    "_note": "Used by the 'Stochastic model' switch on the Simulator page. Values are those of original_code/stochastic.py (sigma = 1, eta = 1, np.clip(w_det, 0, 0.90)).",
+    "_note": "Used by the 'Stochastic model' switch on the Simulator page. Values are those of twostate_code/stochastic_final_twostate.py (sigma = 1, eta = 1, np.clip(w_det, 0, 0.90)); the kinetics step uses w_det.",
     "label": "Stochastic model",
     "delta": 1.0,
     "w_det_max": 0.9
