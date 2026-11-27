@@ -43,9 +43,9 @@ k_f = k_\mathrm{attempt}\,\exp\!\left[-\frac{E_\mathrm{set} - \alpha\, q\, V}{k_
 k_r = k_\mathrm{attempt}\,\exp\!\left[-\frac{E_\mathrm{reset} + \alpha\, q\, V}{k_B T}\right]
 $$
 
-- **Two competing processes:** $k_f$ (forward, OFF → ON) and $k_r$ (backward, ON → OFF) are both always present. A positive voltage lowers the forward barrier and raises the backward barrier; a negative voltage does the opposite. There is no switching threshold and no separate equation for $V>0$ and $V<0$.
-- **Barrier lowering:** the term $\alpha q V$ is the shift of the activation energy produced by the applied voltage (in eV when $E$ is in eV).
-- **Window exponents:** $p_\mathrm{set}$ and $p_\mathrm{reset}$ shape the approach to the limits $w=1$ and $w=0$. With $p_\mathrm{set}=p_\mathrm{reset}=1$ the equation is linear in $w$, and for a constant voltage it has the exact solution $w(t) = w_\infty + (w_0 - w_\infty)\,e^{-(k_f+k_r)t}$ with $w_\infty = k_f/(k_f+k_r)$. The website defaults are $p_\mathrm{set}=9$ and $p_\mathrm{reset}=0.8$ (D4, Supplementary Table S2). With $p_\mathrm{set}=1$ a SET pulse drives $w$ to about 1, so no partial SET is possible; the steep window $(1-w)^9$ is what allows an intermediate state, which the TCAM circuit uses as its don't-care state (see the Verilog-A page).
+- **Two competing processes:** $k_f$ (forward, OFF → ON) and $k_r$ (backward, ON → OFF) are both always present. A positive voltage lowers the forward barrier and raises the backward barrier; a negative voltage does the opposite.
+- **Barrier lowering:** the term $\alpha q V$ is the shift of the activation energy produced by the applied voltage.
+- **Window exponents:** $p_\mathrm{set}$ and $p_\mathrm{reset}$ shape the approach to the limits $w=1$ and $w=0$.
 - **Ab initio model:** the same expressions, with $\alpha \to \alpha_\mathrm{fp}$, $E_\mathrm{set} \to E_\mathrm{set,fp}$ and $E_\mathrm{reset} \to E_\mathrm{reset,fp}$.
 
 ### 3. Time integration
@@ -79,4 +79,4 @@ $$
 
 The deterministic part is advanced with the same two-state Euler step as above (using $w_\mathrm{det}$, not the total $w$) and limited to $0 \le w_\mathrm{det} \le 0.9$, while $w_\mathrm{stoch}$ is unrestricted. After every step $w_\mathrm{stoch}$ is adjusted so that the total $w$ stays within $[0, 1]$. The current is computed from the total $w$.
 
-On the **Simulator** page, the *Stochastic model* switch runs this model with the current slider values and draws it behind the deterministic curve in the current–voltage and state-variable-vs-voltage plots. The random numbers come from a seeded Gaussian generator in the browser (the original code uses `numpy.random.normal`), so individual curves differ from the original's but have the same statistics. The *New noise* button draws a new random realisation.
+On the **Simulator** page, the *Stochastic model* switch runs this model with the current slider values and draws it behind the deterministic curve in the current–voltage and state-variable-vs-voltage plots.
