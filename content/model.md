@@ -1,5 +1,11 @@
 # Model & Equations
 
+<p><strong>Sourav Guha<sup>1</sup>, Md Shahzeb Haidar<sup>2</sup>, Padmapriya K<sup>3</sup> and Santanu Mahapatra<sup>1</sup></strong></p>
+
+<p><em><sup>1</sup> Nano-Scale Device Research Laboratory, Department of Electronic Systems Engineering, Indian Institute of Science (IISc), Bangalore-560012, India<br>
+<sup>2</sup> Jadavpur University, Kolkata, West Bengal 700032<br>
+<sup>3</sup> Indigenisation and ASIC Design Group, U R Rao Satellite Centre, Indian Space Research Organisation, Bangalore-560012, India</em></p>
+
 {{toc}}
 
 ## Overview
